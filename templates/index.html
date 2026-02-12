@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WiFi Rotator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body { text-align: center; font-family: 'Segoe UI', sans-serif; padding-top: 50px; background: #f4f4f9; }
+        .card { background: white; padding: 30px; border-radius: 15px; display: inline-block; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; width: 200px; }
+        button { padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        #qrcode { margin: 20px auto; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>WiFi Access</h1>
+        
+        <div style="margin-bottom: 20px;">
+            <input type="text" id="ssidInput" placeholder="Enter WiFi Name">
+            <button onclick="saveSSID()">Save SSID</button>
+        </div>
+
+        <div id="qrcode"></div>
+        <p id="info">Loading credentials...</p>
+    </div>
+
+    <script>
+        const qrContainer = document.getElementById("qrcode");
+        const infoText = document.getElementById("info");
+        let qrcode = new QRCode(qrContainer, { width: 256, height: 256 });
+
+        async function saveSSID() {
+            const name = document.getElementById("ssidInput").value;
+            if(!name) return alert("Enter a name!");
+            await fetch(`/set-ssid?name=${name}`, { method: 'POST' });
+            alert("SSID Saved!");
+            updatePage();
+        }
+
+        async function updatePage() {
+            const res = await fetch('/status');
+            const data = await res.json();
+            
+            const qrString = `WIFI:S:${data.ssid};T:WPA;P:${data.password};;`;
+            qrcode.clear();
+            qrcode.makeCode(qrString);
+            
+            infoText.innerHTML = `Connected to: <b>${data.ssid}</b><br>Password: <code>${data.password}</code>`;
+        }
+
+        setInterval(updatePage, 10000); // Auto-refresh every 10 seconds
+        updatePage();
+    </script>
+</body>
+</html>
